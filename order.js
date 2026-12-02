@@ -7,22 +7,24 @@
   var items = document.querySelectorAll('.items li');
 
   function render() {
-    var list = $('cartList'), total = 0, n = 0;
+    var list = $('cartList'), total = 0, n = 0, unp = 0;
     list.innerHTML = '';
     items.forEach(function (li) {
-      var id = li.dataset.id, q = cart[id] || 0, p = parseFloat(li.dataset.price);
+      var id = li.dataset.id, q = cart[id] || 0, p = parseFloat(li.dataset.price), priced = !isNaN(p);
       li.querySelector('output').textContent = q;
       li.classList.toggle('has', q > 0);
       if (q > 0) {
-        n += q; total += q * p;
+        n += q; if (priced) total += q * p; else unp += q;
         var r = document.createElement('li');
-        r.innerHTML = '<span>' + q + ' \u00d7 ' + NAMES[id][lang()] + '</span><b>' + money(q * p) + '</b>';
+        r.innerHTML = '<span>' + q + ' \u00d7 ' + NAMES[id][lang()] + '</span><b>' + (priced ? money(q * p) : (lang() ? 'al recoger' : 'at pickup')) + '</b>';
         list.appendChild(r);
       }
     });
     $('cartEmpty').hidden = n > 0;
     $('subtotal').textContent = money(total);
-    return { n: n, total: total };
+    var un = $('unpricedNote'); un.hidden = !unp;
+    un.textContent = unp ? (lang() ? ('+ ' + unp + ' platillo(s) sin precio publicado \u2013 el precio se confirma al recoger.') : ('+ ' + unp + ' item(s) without a posted price \u2013 price confirmed at pickup.')) : '';
+    return { n: n, total: total, unp: unp };
   }
   items.forEach(function (li) {
     li.querySelector('.plus').addEventListener('click', function () { cart[li.dataset.id] = Math.min(20, (cart[li.dataset.id] || 0) + 1); render(); });
@@ -63,10 +65,12 @@
     var sum = $('cfSum'); sum.innerHTML = '';
     items.forEach(function (li) {
       var q = cart[li.dataset.id] || 0;
-      if (q) { var r = document.createElement('div'); r.innerHTML = '<span>' + q + ' \u00d7 ' + NAMES[li.dataset.id][lang()] + '</span><b>' + money(q * parseFloat(li.dataset.price)) + '</b>'; sum.appendChild(r); }
+      var pp = parseFloat(li.dataset.price);
+      if (q) { var r = document.createElement('div'); r.innerHTML = '<span>' + q + ' \u00d7 ' + NAMES[li.dataset.id][lang()] + '</span><b>' + (isNaN(pp) ? (lang() ? 'al recoger' : 'at pickup') : money(q * pp)) + '</b>'; sum.appendChild(r); }
     });
     var t = document.createElement('div'); t.className = 'cf-total';
-    t.innerHTML = '<span>' + (lang() ? 'Total (precios de ejemplo)' : 'Total (placeholder prices)') + '</span><b>' + money(s.total) + '</b>'; sum.appendChild(t);
+    t.innerHTML = '<span>' + (lang() ? 'Subtotal (platillos con precio)' : 'Subtotal (priced items)') + '</span><b>' + money(s.total) + '</b>'; sum.appendChild(t);
+    if (s.unp) { var u = document.createElement('p'); u.className = 'small'; u.textContent = lang() ? 'Los platillos sin precio se confirman al recoger. Se pagan en el mostrador.' : 'Items without a posted price are confirmed at pickup. Pay at the counter.'; sum.appendChild(u); }
     var sel = $('pickup'); $('cfPick').textContent = sel.options[sel.selectedIndex].textContent;
     $('cfName').textContent = name;
     $('confirm').hidden = false; $('cfClose').focus();
