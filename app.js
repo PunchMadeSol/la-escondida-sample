@@ -12,4 +12,7 @@
     var open = nav.classList.toggle('open');
     mb.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
+  document.querySelectorAll('a.demo-link').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); });
+  });
 })();
